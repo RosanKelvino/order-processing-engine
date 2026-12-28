@@ -16,7 +16,8 @@ jobs:
       - name: Set version
         run: echo "IMAGE_TAG=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - name: Record previous release
-        run: docker inspect -f '{{.Config.Image}}' order-processing-engine-api-1 | cut -d: -f2 > "$HOME/.last_good_release"
+        run: |
+          docker inspect -f '{{.Config.Image}}' order-processing-engine-api-1 | cut -d: -f2 > "$HOME/.last_good_release"
       - name: Build images
         run: $COMPOSE build api frontend
       - name: Deploy and migrate
