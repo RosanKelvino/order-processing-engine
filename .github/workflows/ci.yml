@@ -1,0 +1,32 @@
+name: CI Gate
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+      - run: npm run install:all
+      - run: npm install --no-save eslint@9.39.1 @eslint/js@9.39.1 globals@16.5.0
+      - run: npx eslint backend/src frontend/src
+      - run: npm run test:coverage
+      - run: npm test --prefix frontend
+
+  docker:
+    name: Docker Build Verify
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - run: docker build -t order-api:ci ./backend
+      - run: docker build -t order-frontend:ci ./frontend
