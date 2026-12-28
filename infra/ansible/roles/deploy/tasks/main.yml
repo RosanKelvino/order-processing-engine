@@ -1,0 +1,17 @@
+- name: Tulis file env
+  ansible.builtin.copy:
+    dest: "{{ playbook_dir }}/../../deployments/.env"
+    content: "POSTGRES_PASSWORD={{ vault_postgres_password }}\n"
+  no_log: true
+
+- name: Jalankan stack
+  ansible.builtin.command: docker compose -f deployments/docker-compose.yml up -d --wait api worker frontend
+  args:
+    chdir: "{{ playbook_dir }}/../.."
+  environment:
+    IMAGE_TAG: "{{ image_tag | default('1.1.0') }}"
+
+- name: Cek kesehatan
+  ansible.builtin.uri:
+    url: http://localhost:3000/healthz/ready
+    status_code: 200
