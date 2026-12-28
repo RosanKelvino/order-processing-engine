@@ -41,3 +41,5 @@ lerna-debug.log*
 *.tfvars
 .terraform/
 *.pem
+
+deployments/monitoring/discord_webhook.txt
