@@ -1,0 +1,25 @@
+name: CD
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    env:
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      COMPOSE: docker compose -f deployments/docker-compose.yml
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Set version
+        run: echo "IMAGE_TAG=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Record previous release
+        run: docker inspect -f '{{.Config.Image}}' order-processing-engine-api-1 | cut -d: -f2 > "$HOME/.last_good_release"
+      - name: Build images
+        run: $COMPOSE build api frontend
+      - name: Deploy and migrate
+        run: $COMPOSE up -d --no-deps --wait api worker frontend
+      - name: Healthcheck
+        run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors http://localhost:3000/healthz/ready
